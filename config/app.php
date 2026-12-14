@@ -84,6 +84,10 @@ return [
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 
+    'current_school_year' => env('CAMPUS_SCHOOL_YEAR', '2025-2026'),
+
+    'current_semester' => env('CAMPUS_SEMESTER', '1st'),
+
     /*
     |--------------------------------------------------------------------------
     | Encryption Key

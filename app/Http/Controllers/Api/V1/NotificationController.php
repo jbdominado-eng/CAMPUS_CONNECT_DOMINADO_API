@@ -46,6 +46,15 @@ class NotificationController
         return $this->successResponse($n->fresh(), 'Notification marked as read.');
     }
 
+    public function markAllAsRead(Request $request): JsonResponse
+    {
+        $updated = Notification::where('user_id', $request->user()->id)
+            ->unread()
+            ->update(['read_at' => now()]);
+
+        return $this->successResponse(['marked_count' => $updated], 'All notifications marked as read.');
+    }
+
     public function destroy(Request $request, string $id): JsonResponse
     {
         $n = Notification::where('user_id', $request->user()->id)->find($id);

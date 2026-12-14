@@ -20,6 +20,11 @@ trait ApiResponseTrait
         return response()->json($response, $statusCode);
     }
 
+    protected function createdResponse(mixed $data = null, string $message = 'Created successfully.'): JsonResponse
+    {
+        return $this->successResponse($data, $message, 201);
+    }
+
     protected function errorResponse(string $message = 'An error occurred.', int $statusCode = 400, mixed $errors = null): JsonResponse
     {
         $response = [

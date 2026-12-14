@@ -25,6 +25,7 @@ class User extends Authenticatable
         'password',
         'student_id',
         'role',
+        'profile_photo',
     ];
 
     /**
@@ -50,11 +51,25 @@ class User extends Authenticatable
         ];
     }
 
-    public function rsvpedEvents() 
+    public function rsvpedEvents()
     {
         return $this->belongsToMany(Event::class, 'event_rsvps')
-                    ->withPivot('status', 'rsvp_at')
-                    ->withTimestamps();
+                    ->withPivot('status', 'rsvp_at');
+    }
+
+    public function announcements()
+    {
+        return $this->hasMany(Announcement::class);
+    }
+
+    public function organizedEvents()
+    {
+        return $this->hasMany(Event::class, 'user_id');
+    }
+
+    public function grades()
+    {
+        return $this->hasMany(Grade::class);
     }
 
     public function isAdmin(): bool 

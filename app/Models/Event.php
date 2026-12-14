@@ -15,6 +15,7 @@ class Event extends Model
     protected $casts = [
         'is_free' => 'boolean',
         'date' => 'date',
+        'registration_deadline' => 'date',
     ];
 
     public function organizer() 
@@ -28,13 +29,31 @@ class Event extends Model
                     ->withPivot('status', 'rsvp_at');
     }
 
-    // Computed attributes for Module 12 Controller
-    public function getRsvpCountAttribute()
+    public function scopeByCategory($query, string $category)
     {
-        return $this->attendees()->count();
+        return $query->where('category', $category);
     }
 
-    public function getSeatsAvailableAttribute()
+    public function scopeFree($query)
+    {
+        return $query->where('is_free', true);
+    }
+
+    // Computed attributes for Module 12 Controller
+    public function getRsvpCountAttribute(): int
+    {
+        if (array_key_exists('rsvp_count', $this->attributes)) {
+            return (int) $this->attributes['rsvp_count'];
+        }
+
+        if ($this->relationLoaded('attendees')) {
+            return $this->attendees->where('pivot.status', 'confirmed')->count();
+        }
+
+        return $this->attendees()->wherePivot('status', 'confirmed')->count();
+    }
+
+    public function getSeatsAvailableAttribute(): int
     {
         return max(0, $this->capacity - $this->rsvp_count);
     }

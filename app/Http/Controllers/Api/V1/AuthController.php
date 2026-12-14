@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController
@@ -19,7 +20,7 @@ class AuthController
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
-            'student_id' => ['nullable', 'string', 'max:20'],
+            'student_id' => ['nullable', 'string', 'max:20', Rule::unique('users', 'student_id')],
         ]);
 
         $user = User::create([
@@ -54,8 +55,6 @@ class AuthController
             return $this->errorResponse('Invalid credentials. Please check your email and password.', 401);
         }
 
-        $user->tokens()->delete(); // Revoke all existing tokens for this user
-
         $token = $user->createToken('campusconnect-mobile')->plainTextToken;
 
         return $this->successResponse([
@@ -89,7 +88,7 @@ class AuthController
         
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'student_id' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'student_id' => ['sometimes', 'nullable', 'string', 'max:20', Rule::unique('users', 'student_id')->ignore($user->id)],
         ]);
 
         $user->update($validated);
@@ -106,32 +105,35 @@ class AuthController
             'email' => $user->email,
             'student_id' => $user->student_id,
             'role' => $user->role,
+            'profile_photo' => $user->profile_photo,
             'created_at' => $user->created_at->toDateTimeString(),
             'updated_at' => $user->updated_at->toDateTimeString(),
         ];
     }
 
     // Secure internal account creation (Admin only)
-    public function storeUser(Request $request)
+    public function storeUser(Request $request): JsonResponse
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|unique:users',
-            'password' => 'required|string|min:8|confirmed',
-            'role' => 'required|string|in:student,faculty,admin' // Role is explicitly required here
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'confirmed', Password::min(8)],
+            'role' => ['required', 'string', 'in:student,faculty,admin'],
+            'student_id' => ['nullable', 'string', 'max:20', Rule::unique('users', 'student_id')],
         ]);
 
         $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => $request->role,
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => $validated['role'],
+            'student_id' => $validated['student_id'] ?? null,
         ]);
 
-        return response()->json([
-            'success' => true,
-            'message' => ucfirst($request->role) . ' account created securely.',
-            'user' => $user
-        ], 201);
+        return $this->successResponse(
+            ['user' => $this->formatUser($user)],
+            ucfirst($validated['role']).' account created securely.',
+            201
+        );
     }
 }

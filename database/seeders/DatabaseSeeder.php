@@ -15,13 +15,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([
+        $seeders = [
             UserSeeder::class,
             AnnouncementSeeder::class,
             EventSeeder::class,
             ScheduleSeeder::class,
             NotificationSeeder::class,
             ChatbotMessageSeeder::class,
-        ]);
+            GradeSeeder::class,
+        ];
+
+        if (!app()->isProduction() || filter_var(env('SEED_DEMO_DATA', false), FILTER_VALIDATE_BOOL)) {
+            $seeders[] = StudentSeeder::class;
+        }
+
+        $this->call($seeders);
     }
 }

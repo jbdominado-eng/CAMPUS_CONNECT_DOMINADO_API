@@ -6,11 +6,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class Notification extends Model
 {
-    protected $fillable = ['user_id', 'title', 'message', 'read_at'];
+    protected $fillable = ['user_id', 'title', 'message', 'type', 'read_at', 'action_url'];
+
+    protected $appends = ['is_read'];
     
     protected $casts = [
         'read_at' => 'datetime',
     ];
+
+    public function getIsReadAttribute(): bool
+    {
+        return $this->read_at !== null;
+    }
 
     public function user() {
         return $this->belongsTo(User::class);
@@ -25,8 +32,7 @@ class Notification extends Model
     // Reusable filter for notification types
     public function scopeByType($query, $type)
     {
-        // Redirecting the search to the 'title' column since 'type' does not exist
-        return $query->where('title', 'LIKE', '%' . $type . '%');
+        return $query->where('type', $type);
     }
 
     // Method to mark notification as read

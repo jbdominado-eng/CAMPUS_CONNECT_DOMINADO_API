@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('course_code');
             $table->string('subject_name');
             $table->string('room');
+            $table->unsignedInteger('units')->default(0);
             $table->string('day'); 
             $table->time('start_time');
             $table->time('end_time');
